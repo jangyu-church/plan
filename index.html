@@ -12,11 +12,16 @@
 <meta name="apple-mobile-web-app-title" content="목회일정">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
+<script>
+/* 색·밝기·글자 크기를 화면이 그려지기 전에. 여기서 고른 것이 없으면 같은 기기의 교인앱 것을 따라갑니다 (읽기만 함) */
+try{(function(d,s){function g(k){return s.getItem('jjcplan_look_'+k)||s.getItem('jjc_'+k)}var t=g('theme'),c=g('color'),z=g('size');
+if(t==='light'||t==='dark')d.setAttribute('data-theme',t);if(/^(lamp|sky|forest|sunset)$/.test(c))d.setAttribute('data-color',c);if(z==='l'||z==='xl')d.setAttribute('data-size',z)})(document.documentElement,localStorage)}catch(e){}
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="app.css?v=4">
+<link rel="stylesheet" href="app.css?v=5">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -29,10 +34,31 @@
   <symbol id="i-l" viewBox="0 0 24 24"><path d="M15 5.5 8.5 12l6.5 6.5"/></symbol>
   <symbol id="i-r" viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5"/></symbol>
   <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4zM12 10v4.5M12 17v.1"/></symbol>
+  <clipPath id="lgClip"><circle cx="256" cy="256" r="196"/></clipPath>
+    <!-- 교회 로고 (원 + 화살) -->
+    <symbol id="logo" viewBox="60 60 392 392">
+      <circle cx="256" cy="256" r="196" fill="var(--sun)"/>
+      <g clip-path="url(#lgClip)">
+        <path d="M40 238H275V470H40z" fill="#fff"/>
+        <path d="M40 259H233L70 454H40z" fill="var(--wedge)"/>
+        <path d="M275 238V270L256 292V470H82z" fill="var(--wedge)"/>
+      </g>
+    </symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7.5h8.5M17.5 7.5H20M4 16.5h2.5M11.5 16.5H20"/><circle cx="15" cy="7.5" r="2.5"/><circle cx="9" cy="16.5" r="2.5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.400M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.8 4.800L19.5 7.5"/></symbol>
+  <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 4v10.5M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M15.5 5.600a3.3 3.3 0 0 1 0 5.800M17.5 14.5c1.9.7 3.1 2.2 3.5 4.5"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M19.5 9A8 8 0 0 0 5 8M4.5 15A8 8 0 0 0 19 16M5 4v4h4M19 20v-4h-4"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M5 7h14M9.500 7V4.500h5V7M7 7l.8 12.500h8.400L17 7M10.500 11v5M13.500 11v5"/></symbol>
+  <symbol id="i-reload" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5M19 4v4h-4"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M13 4.500H6v15h7M10 12h10M16.500 8.500 20 12l-3.500 3.500"/></symbol>
 </defs></svg>
 
 <section id="login" class="login" hidden>
-  <div class="lg-hero"><h1>목회일정</h1><p>장유중앙교회</p></div>
+  <div class="lg-hero"><div class="wrap" style="position:relative"><svg class="disc" style="top:-14.75rem" aria-hidden="true"><use href="#logo"/></svg><p>장유중앙교회</p><h1>목회일정</h1></div></div>
   <form id="lgForm" class="wrap lg-body">
     <div id="lgA"><p>목사님 지메일로 여섯 자리 번호를 보내 드립니다. 한 번 들어오시면 이 기기에서는 1년 동안 다시 묻지 않습니다.</p>
       <button id="lgSend" class="btn" type="button">번호 받기</button></div>
@@ -46,6 +72,7 @@
 
 <div id="app" hidden>
   <p id="demo" class="demo" hidden>연습 모드입니다. 이 기기에만 저장되고 교회 캘린더에는 올라가지 않습니다.</p>
+  <header id="top" class="top"><div class="wrap"><strong>장유중앙교회</strong><button type="button" data-act="look" aria-label="화면 설정: 글자 크기, 밝기, 색"><svg class="i" aria-hidden="true"><use href="#i-tune"/></svg>화면 설정</button></div></header>
   <main id="view"></main>
   <button id="add" class="fab" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>일정 넣기</button>
   <nav id="tabs" class="tabs" aria-label="메뉴"></nav>
@@ -58,7 +85,7 @@
 <script src="templates.js?v=4"></script>
 <script src="planfile.js?v=2"></script>
 <script src="local.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 <script src="install.js?v=1" data-name="목회일정" data-icon="icons/icon-192.png" data-color="#6A0A60"></script>
 </body>
 </html>

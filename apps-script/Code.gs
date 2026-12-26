@@ -16,26 +16,25 @@ var HEAD = {
   id: '아이디', date: '날짜', end: '마지막 날', time: '시작', endTime: '끝', title: '일정', type: '종류', owner: '담당', place: '장소', memo: '메모', flow: '진행 순서', src: '출처', batch: '불러온 묶음', cal: '캘린더', calId: '캘린더 아이디', check: '확인할 점', updated: '고친 때', by: '고친 사람', pub: '교인앱 일정', chg: '교인앱 예배 안내', act: '쉼·변경', svc: '해당 예배', until: '쉬는 마지막 날', note: '교인 안내 글',
   itemId: '일정 아이디', text: '할 일', due: '마감일', done: '완료', doneAt: '완료한 때', doneBy: '완료한 사람', church: '교회력', main: '주요행사(사업)', pm: '주일오후예배', org: '해당기관 및 비고', json: '내용', key: '항목', value: '값', desc: '설명'
 };
-var ME = '담임목사', K_MAIL = '알림 메일 — 담임목사', VER = 4;   // 지금은 담임목사 혼자 씁니다
+var ME = '담임목사', K_MAIL = '알림 메일 — 담임목사', VER = 5;   // 지금은 담임목사 혼자 씁니다
 var K_CAL = '캘린더 주소';
 
 /* ───────── 시트 메뉴 (쓰지 않아도 됩니다. 앱에 처음 들어올 때 저절로 준비합니다) ───────── */
-function onOpen() { SpreadsheetApp.getUi().createMenu('목회일정 관리').addItem('처음 설정 다시 하기', 'firstSetup').addItem('지금 캘린더와 맞추기', 'menuSync').addItem('아침 알림 메일 시험하기', 'testMail').addToUi(); }
+function onOpen() { SpreadsheetApp.getUi().createMenu('목회일정 관리').addItem('처음 설정 다시 하기', 'firstSetup').addItem('지금 캘린더와 맞추기', 'menuSync').addToUi(); }
 function zone_() { return Session.getScriptTimeZone() === TZ ? '' : '이 스크립트의 시간대가 한국이 아닙니다. Apps Script 왼쪽 톱니바퀴(프로젝트 설정)에서 시간대를 「(GMT+09:00) 서울」로 바꿔 주세요.'; }
 function setup_(force) {
-  var want = ['dailyMail', 'autoSync'], have = ScriptApp.getProjectTriggers().filter(function (t) { return want.indexOf(t.getHandlerFunction()) > -1; });
-  if (!force && have.length === 2) return;
-  Object.keys(COLS).forEach(tab_); have.forEach(function (t) { ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('dailyMail').timeBased().everyDays(1).atHour(7).inTimezone(TZ).create();
-  ScriptApp.newTrigger('autoSync').timeBased().everyHours(1).create();
+  var all = ScriptApp.getProjectTriggers(), old = all.filter(function (t) { return t.getHandlerFunction() === 'dailyMail'; }), have = all.filter(function (t) { return t.getHandlerFunction() === 'autoSync'; });
+  old.forEach(function (t) { ScriptApp.deleteTrigger(t); });   // 아침 메일은 보내지 않습니다 (예전에 걸어 둔 것을 치움)
+  if (force || have.length !== 1) { Object.keys(COLS).forEach(tab_); have.forEach(function (t) { ScriptApp.deleteTrigger(t); }); ScriptApp.newTrigger('autoSync').timeBased().everyHours(1).create(); }
+  PropertiesService.getScriptProperties().setProperty('SETUP', String(VER));
 }
+function dailyMail() { setup_(); }   // 예전 알람이 한 번 더 울려도 메일 없이 스스로 지웁니다
 function firstSetup() {
   var z = zone_(); if (z) { SpreadsheetApp.getUi().alert(z); return; }
   secret_(); setup_(true); var c = cal_();
-  SpreadsheetApp.getUi().alert(c ? '준비됐습니다.\n\n캘린더: ' + c.getName() + '\n매일 아침 7시 알림 메일과 1시간마다 캘린더 맞추기를 켰습니다.' : '캘린더를 찾지 못했습니다. 「설정」 탭의 ' + K_CAL + ' 를 확인해 주세요.');
+  SpreadsheetApp.getUi().alert(c ? '준비됐습니다.\n\n캘린더: ' + c.getName() + '\n1시간마다 캘린더 맞추기를 켰습니다.' : '캘린더를 찾지 못했습니다. 「설정」 탭의 ' + K_CAL + ' 를 확인해 주세요.');
 }
 function menuSync() { var r = locked_(function () { return sync_(); }); SpreadsheetApp.getUi().alert('캘린더와 맞췄습니다. 바뀐 일정 ' + r.changed + '개'); }
-function testMail() { var n = mail_(true); SpreadsheetApp.getUi().alert(n ? '보냈습니다.' : '「설정」 탭에 메일 주소가 없습니다.'); }
 
 /* ───────── 시트 읽고 쓰기 ───────── */
 function tab_(name) {
@@ -137,6 +136,7 @@ var ACT = {};
 function act_(name, f, read) { f.read = read; ACT[name] = f; }
 
 act_('load', function (b, me) {
+  if (PropertiesService.getScriptProperties().getProperty('SETUP') !== String(VER)) try { setup_(); } catch (e) {}   // 새 코드로 바꾼 뒤 처음 열 때 한 번
   return { me: me, conf: conf_(), items: rows_('일정').map(item_), steps: rows_('준비단계').map(step_), weeks: rows_('주간계획').map(bare_), tpl: rows_('서식').map(bare_) };
 }, true);
 /* 캘린더 읽기는 느려서 따로 받습니다 */
@@ -289,24 +289,4 @@ function sync_() {
     var same = calSame_(i); if (same) { i.cal = '기존'; i.calId = same; } else if (calPut_(i)) return; put_('일정', i); changed++; Utilities.sleep(120);
   });
   return { changed: changed };
-}
-
-/* ───────── 아침 알림 메일 ───────── */
-function dailyMail() { mail_(false); }
-var ADMIN = /주보|광고|공고|단체방|인쇄|명단|증서|회의록|의사록|신청 받기|현수막|포스터|초청장|예약|물품|교적|기록 정리|알리기|예산안 받기|성찬기/;   // templates.js 와 같게
-function mail_(test) {
-  var c = conf_(), to = c[K_MAIL], t = day_(new Date()), mon = Utilities.formatDate(new Date(), TZ, 'u') === '1', items = {}; if (!to) return 0;
-  rows_('일정').forEach(function (i) { items[i.id] = i; });
-  var fmt = function (d) { var x = at_(d); return (x.getMonth() + 1) + '/' + x.getDate() + '(' + '일월화수목금토'[x.getDay()] + ')'; };
-  var steps = rows_('준비단계').filter(function (s) { return !s.done && items[s.itemId]; }).sort(function (a, b) { return a.due < b.due ? -1 : 1; }), mine = steps.filter(function (s) { return !ADMIN.test(s.text); }), adm = steps.filter(function (s) { return ADMIN.test(s.text) && s.due <= plus_(t, mon ? 7 : 3); });
-  var late = mine.filter(function (s) { return s.due < t; }), now = mine.filter(function (s) { return s.due === t; }), soon = mine.filter(function (s) { return s.due > t && s.due <= plus_(t, mon ? 7 : 3); });
-  var evs = Object.keys(items).map(function (k) { return items[k]; }).filter(function (i) { return i.type !== 'ref' && i.date >= t && i.date <= plus_(t, mon ? 14 : 7); }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
-  if (!test && !late.length && !now.length && !soon.length && !adm.length && !(mon && evs.length)) return 0;
-  var li = function (s) { return '· ' + fmt(s.due) + ' ' + s.text + ' — ' + items[s.itemId].title; }, few = function (l) { return l.slice(0, 15).map(li).join('\n') + (l.length > 15 ? '\n… 그 밖에 ' + (l.length - 15) + '개' : ''); }, L = [];
-  if (now.length) L.push('■ 오늘 할 일', few(now), ''); if (late.length) L.push('■ 날짜가 지난 할 일', few(late), ''); if (soon.length) L.push('■ 곧 할 일', few(soon), '');
-  if (adm.length) L.push('■ 간사에게 부탁할 행정 일', few(adm), '');
-  if (evs.length) L.push(mon ? '■ 앞으로 2주 일정' : '■ 7일 안의 일정', evs.map(function (i) { return '· ' + fmt(i.date) + (i.time ? ' ' + i.time : '') + ' ' + i.title; }).join('\n'), '');
-  if (!L.length) L.push('오늘 알려 드릴 일이 없습니다.', ''); if (c['앱 주소']) L.push('앱 열기: ' + c['앱 주소']);
-  MailApp.sendEmail(to, '[목회일정] ' + fmt(t) + (now.length ? ' 오늘 할 일 ' + now.length + '개' : ' 준비 안내') + (late.length ? ' · 지난 일 ' + late.length + '개' : ''), L.join('\n'), { name: '장유중앙교회 목회일정' });
-  return 1;
 }

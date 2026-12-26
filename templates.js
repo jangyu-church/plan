@@ -61,7 +61,7 @@
     if (act === '쉼' && svc.length) { var n = (all || []).filter(function (x) { return x.date > i.date && /시작/.test(x.title) && svcIn(x.title).some(function (k) { return svc.indexOf(k) > -1; }); }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0]; if (n) { var p = n.date.split('-'); until = new Date(Date.UTC(+p[0], p[1] - 1, p[2] - 1)).toISOString().slice(0, 10); } }
     return { act: act, svc: svc.join(','), until: until, note: '' };
   }
-  /* 간사가 도울 수 있는 행정 일인지. 담당을 정하지 않아도 할 일의 글만 보고 나눕니다. Code.gs 의 ADMIN 과 같아야 합니다 */
+  /* 간사가 도울 수 있는 행정 일인지. 담당을 정하지 않아도 할 일의 글만 보고 나눕니다. */
   var ADMIN = /주보|광고|공고|단체방|인쇄|명단|증서|회의록|의사록|신청 받기|현수막|포스터|초청장|예약|물품|교적|기록 정리|알리기|예산안 받기|성찬기/;
   root.JTpl = { admin: function (t) { return ADMIN.test(t); }, base: T, typeOf: typeOf, pubOk: pubOk, changeOf: changeOf, SVC: SVC };
   if (typeof module !== 'undefined') module.exports = root.JTpl;
