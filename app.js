@@ -70,11 +70,25 @@
   var on = function (i, d) { return i.date <= d && (i.end || i.date) >= d; };
   var openEnd = function (i) { return i.end || i.date; };
 
+  /* 쉬는 일정은 이름만 보면 있는 날처럼 보이므로 「쉼」을 붙여 보여 줍니다 */
+  var OFF = /쉼(?!표)|쉽니다|쉬는|방학|휴가|안식/, ttl = function (i) { return i.act === '쉼' && !OFF.test(i.title) ? i.title + ' 쉼' : i.title; };
+  /* 첫 화면의 「다음 일정」: 목회계획과 교회 캘린더를 함께 보고, 쉬는 날·광고·공휴일은 뺍니다. 같은 날이면 예배와 큰 행사 먼저. 따로 잡힌 것이 없는 주일은 주일예배 */
+  var BIG = ['advent', 'feast', 'dudream', 'baptism', 'supper', 'ceremony', 'camp', 'revival', 'updream', 'outreach', 'devotion'];
+  function nextUp() {
+    var t = today(), n = new Date(), now = n.getHours() * 60 + n.getMinutes(), sun = P.add(t, (7 - P.dt(t).getDay()) % 7);
+    var kind = function (i) { return i.id && i.type || JTpl.typeOf(i.title); }, rank = function (i) { var k = BIG.indexOf(kind(i)); return k < 0 ? 99 : k; };
+    var past = function (i) { var e = i.endTime || i.time; return openEnd(i) === t && e && +e.slice(0, 2) * 60 + +e.slice(3) + (i.endTime ? 0 : 120) < now; };
+    var day = function (i) { return i.date < t ? t : i.date; };
+    var l = S.items.concat(S.ext).filter(function (i) { return openEnd(i) >= t && i.act !== '쉼' && !OFF.test(i.title) && ['ref', 'notice', 'rest'].indexOf(kind(i)) < 0 && !past(i); });
+    [sun, P.add(sun, 7)].forEach(function (d) { var w = { date: d, title: d.slice(5, 7) === '12' && P.add(d, 7).slice(5, 7) === '01' ? '송년주일예배' : '주일예배', type: 'feast', time: '11:00', auto: 1 }; if (!past(w) && !l.some(function (i) { return on(i, d) && rank(i) < 99; })) l.push(w); });
+    return l.sort(function (a, b) { return day(a) < day(b) ? -1 : day(a) > day(b) ? 1 : (a.auto ? 0 : rank(a)) - (b.auto ? 0 : rank(b)) || ((a.time || '') < (b.time || '') ? -1 : 1); })[0];
+  }
+
   function evRow(i, o) {
     o = o || {}; var st = i.id ? stepsOf(i.id) : [], dn = st.filter(function (s) { return s.done; }).length;
     var day = o.week ? '<span class="day">' + md(i.date) + '(' + wd(i.date) + ')</span>' : '<span class="day' + (wd(i.date) === '일' ? ' sun' : '') + '">' + (+i.date.slice(5, 7)) + '월<b>' + (+i.date.slice(8)) + '</b>' + wd(i.date) + '</span>';
     var sub = [i.end ? '~ ' + md(i.end) + '(' + wd(i.end) + ')' : '', i.time ? clock(i.time) : '', st.length ? '준비 ' + dn + '/' + st.length : ''].filter(Boolean).join(' · ');
-    return '<button type="button" class="ev" ' + (i.id ? 'data-item="' + esc(i.id) + '"' : 'data-ext="' + esc(i.calId + '|' + i.date) + '"') + '>' + day + '<span class="m"><b>' + esc(i.title) + (i.check ? ' <span class="tag w">확인</span>' : '') + (i.id ? '' : ' <span class="tag">캘린더</span>') + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') +
+    return '<button type="button" class="ev" ' + (i.id ? 'data-item="' + esc(i.id) + '"' : 'data-ext="' + esc(i.calId + '|' + i.date) + '"') + '>' + day + '<span class="m"><b>' + esc(ttl(i)) + (i.check ? ' <span class="tag w">확인</span>' : '') + (i.id ? '' : ' <span class="tag">캘린더</span>') + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') +
       (!o.week && st.length ? '<span class="bar" style="display:block"><i style="width:' + Math.round(dn / st.length * 100) + '%"></i></span>' : '') + '</span></button>';
   }
   function todoRow(s, o) {
@@ -94,15 +108,15 @@
   var admins = function (l) { var z = P.add(today(), 7); return l.filter(function (s) { return JTpl.admin(s.text) && s.due <= z; }); };
   var cards = function (l) { return l.length ? '<div class="card">' + l.map(function (i) { return evRow(i); }).join('') + '</div>' : ''; }, head = function (t) { return '<header class="page-h"><div class="wrap"><h1>' + t + '</h1></div></header><div class="wrap">'; };
   function home() {
-    var t = today(), all = S.items.filter(function (i) { return i.type !== 'ref'; }), next = all.filter(function (i) { return openEnd(i) >= t && i.type !== 'notice' && i.type !== 'rest'; }).sort(byDate)[0];
+    var t = today(), all = S.items.filter(function (i) { return i.type !== 'ref'; }), next = nextUp();
     var sun = P.add(t, (7 - P.dt(t).getDay()) % 7), wk = S.weeks.find(function (w) { return w.date === sun; });
     var todo = S.steps.filter(function (s) { return itemOf(s.itemId) && !s.done; }).sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
     var mine = todo.filter(function (s) { return !JTpl.admin(s.text); }), adm = admins(todo);
     var late = mine.filter(function (s) { return s.due < t; }), soon = mine.filter(function (s) { return s.due >= t && s.due <= P.add(t, 7); }), chk = S.items.filter(function (i) { return i.check; }).sort(byDate);
     var ev = all.concat(S.ext).filter(function (i) { return openEnd(i) >= t && i.date <= P.add(t, 21); }).sort(byDate);
-    var st = next ? stepsOf(next.id) : [], left = st.filter(function (s) { return !s.done; }).length;
+    var st = next && next.id ? stepsOf(next.id) : [], left = st.filter(function (s) { return !s.done; }).length;
     return '<header class="hero"><div class="wrap"><svg class="disc" aria-hidden="true"><use href="#logo"/></svg><p class="hello"><b>' + long(t) + '</b>' + (wk ? (sun === t ? '오늘은 ' : '이번 주일은 ') + esc(wk.church) : '목회일정') + '</p>' +
-      (next ? '<p class="next"><small>다음 일정</small><b>' + esc(next.title) + '</b><span>' + long(next.date) + ' · ' + (next.date <= t ? '오늘' : dd(next.date)) + '</span></p><div class="hero-act"><button type="button" class="main" data-item="' + esc(next.id) + '">' + ico('home') + (left ? '준비할 일 ' + left + '개' : '일정 보기') + '</button><button type="button" data-tab="cal">' + ico('cal') + '달력</button></div>' : '<p class="next"><b>잡힌 일정이 없습니다</b></p>') +
+      (next ? '<p class="next"><small>다음 일정</small><b>' + esc(next.title) + '</b><span>' + long(next.date) + ' · ' + (next.date <= t ? '오늘' : dd(next.date)) + '</span></p><div class="hero-act">' + (next.auto ? '<button type="button" class="main" data-tab="plan">' + ico('plan') + '목회계획 보기</button>' : '<button type="button" class="main" ' + (next.id ? 'data-item="' + esc(next.id) : 'data-ext="' + esc(next.calId + '|' + next.date)) + '">' + ico('home') + (left ? '준비할 일 ' + left + '개' : '일정 보기') + '</button>') + '<button type="button" data-tab="cal">' + ico('cal') + '달력</button></div>' : '<p class="next"><b>잡힌 일정이 없습니다</b></p>') +
       '</div></header><div class="wrap">' +
       (!S.items.length ? '<div class="note info">아직 넣은 일정이 없습니다. 1년 목회계획표(한글 파일)를 올리면 일정과 준비 체크리스트가 한 번에 만들어집니다.</div>' + '<p style="margin-top:.75rem"><button type="button" class="btn" data-act="import">주간목회계획 불러오기</button></p>' :
       '<div class="cols"><div>' +
@@ -118,7 +132,7 @@
     for (var k = 0; k < 42; k++) {
       var d = P.add(st, k); if (k === 35 && d.slice(0, 7) !== V.month) break;
       var l = all.filter(function (i) { return on(i, d); }).sort(byDate);
-      h += '<button type="button" data-day="' + d + '" aria-pressed="' + (V.day === d) + '" aria-label="' + long(d) + ' 일정 ' + l.length + '개" class="' + (d.slice(0, 7) !== V.month ? 'out ' : '') + (k % 7 ? '' : 's ') + (d === t ? 'today' : '') + '"><b>' + (+d.slice(8)) + '</b>' + l.slice(0, 3).map(function (i) { return '<i' + (i.id ? '' : ' class="x"') + '>' + esc(i.title) + '</i>'; }).join('') + (l.length > 3 ? '<span class="n">+' + (l.length - 3) + '</span>' : '') + '</button>';
+      h += '<button type="button" data-day="' + d + '" aria-pressed="' + (V.day === d) + '" aria-label="' + long(d) + ' 일정 ' + l.length + '개" class="' + (d.slice(0, 7) !== V.month ? 'out ' : '') + (k % 7 ? '' : 's ') + (d === t ? 'today' : '') + '"><b>' + (+d.slice(8)) + '</b>' + l.slice(0, 3).map(function (i) { return '<i' + (i.id ? '' : ' class="x"') + '>' + esc(ttl(i)) + '</i>'; }).join('') + (l.length > 3 ? '<span class="n">+' + (l.length - 3) + '</span>' : '') + '</button>';
     }
     var list = all.filter(function (i) { return V.day ? on(i, V.day) : i.date.slice(0, 7) === V.month; }).sort(byDate);
     return '<header class="page-h"><div class="wrap"><h1>' + y + '년 ' + m + '월</h1><button type="button" class="now" data-act="now">오늘</button><button type="button" data-mon="-1" aria-label="지난달">' + ico('l') + '</button><button type="button" data-mon="1" aria-label="다음 달">' + ico('r') + '</button></div></header><div class="wrap">' +
@@ -216,6 +230,12 @@
     if (!o.chg && !o.act) return;
     o.act = $('[name=eAct]:checked').value; o.svc = $$('[name=eSv]:checked').map(function (x) { return x.value; }).join(','); o.until = o.act === '쉼' && $('#eL').value > (o.end || o.date) ? $('#eL').value : ''; o.note = $('#eN').value.trim();
   }
+  /* 「쉽니다」를 고르면 종류는 방학·휴가로, 준비 체크리스트는 쉴 때 것으로, 어느 예배인지는 이름을 보고 채웁니다 */
+  function offForm() {
+    if (!$('#eV').checked || $('[name=eAct]:checked').value !== '쉼') return;
+    if ($('#eK').value !== 'rest') { $('#eK').value = 'rest'; E.typed = true; readSteps(); if (!E.steps.some(function (s) { return s.done; })) refill(); $('#eF').value = ''; }
+    if (!$$('[name=eSv]:checked').length) JTpl.svcIn($('#eT').value).forEach(function (k) { $('[name=eSv][value=' + k + ']').checked = true; });
+  }
   function readForm() { var o = E.item, v = function (q) { return $(q).value.trim(); }; o.title = v('#eT'); o.date = v('#eD'); o.end = v('#eZ') > o.date ? v('#eZ') : ''; o.time = v('#eA'); o.endTime = o.time ? v('#eB') : ''; o.type = v('#eK'); o.place = v('#eP'); o.memo = v('#eM'); if ($('#eC')) o.cal = $('#eC').checked ? 'on' : 'off'; var f = v('#eF'); o.flow = f === (tpl(o.type).flow || '') ? '' : f; readMember(o); readSteps(); }
   function readSteps() { $$('#eS .se').forEach(function (r) { var s = E.steps[+r.dataset.n]; s.text = $('.x', r).value.trim(); s.due = $('.y', r).value || E.item.date; }); }
   function drawSteps() { $('#eS').innerHTML = E.steps.map(function (s, n) { return '<div class="se" data-n="' + n + '"><input class="x" aria-label="할 일" maxlength="100" value="' + esc(s.text) + '"><input class="y" type="date" aria-label="마감일" value="' + esc(s.due) + '"><button type="button" class="ic" data-rm="' + n + '" aria-label="지우기">' + ico('x') + '</button></div>'; }).join('') || '<p class="empty">없습니다.</p>'; }
@@ -224,6 +244,7 @@
   function saveEdit() {
     readForm(); var o = E.item, steps = E.steps.filter(function (s) { return s.text; }); if (!o.title) return toast('일정 이름을 넣어 주세요.');
     if (o.chg && o.act === '쉼' && !o.until && !o.end && /방학/.test(o.title)) { $('.mem').open = true; $('#eL').focus(); return toast('언제까지 쉬는지 날짜를 넣어 주세요.'); }
+    if (o.chg && o.act === '쉼') { if (!o.svc) o.svc = JTpl.svcIn(o.title).join(','); if (o.cal !== '기존') o.title = ttl(o); }
     if (!E.isNew && o.date !== E.from) o.check = '';
     S.items = S.items.filter(function (x) { return x.id !== o.id; }).concat(o); S.steps = S.steps.filter(function (s) { return s.itemId !== o.id; }).concat(steps); S.ext = S.ext.filter(function (e) { return e.calId + e.date !== o.calId + o.date; });
     dirty = false; draw(); showItem(o.id); toast(o.cal === 'on' && URL_ ? '저장했습니다. 교회 캘린더에도 올립니다.' : '저장했습니다.'); send('saveItem', { item: Object.assign({}, o), steps: steps.map(function (s) { return Object.assign({}, s); }) });
@@ -351,7 +372,7 @@
     else if (d.f) { var i = I.list[I.open]; if (d.f === 'cal') i.cal = t.checked; else if (d.f !== 'date' || t.value) i[d.f] = t.value; if (d.f === 'date') { i.warn = ''; i.fix = ''; } if (i.end && i.end <= i.date) i.end = ''; review(); }
     else if (d.pub) { var ps = {}; ps[d.pub] = t.checked; setPub(ps); $('#pubN').textContent = pubItems().filter(function (i) { return i.pub; }).length + '개 고름'; }
     else if (d.sw) { var sc = {}; sc[d.sw] = t.checked ? '켬' : '끔'; try { S.conf = (await api('conf', { conf: sc })).conf; keep(); toast(t.checked ? '교인앱에 켰습니다.' : '교인앱에서 껐습니다.'); } catch (x) { t.checked = !t.checked; toast(x.message); } }
-    else if (t.id === 'eV') $('#eW').hidden = !t.checked; else if (t.name === 'eAct') $('#eQ').hidden = t.value !== '쉼';
+    else if (t.id === 'eV') { $('#eW').hidden = !t.checked; offForm(); } else if (t.name === 'eAct') { $('#eQ').hidden = t.value !== '쉼'; offForm(); }
     else if (t.id === 'yr') { V.year = t.value; draw(); }
     else if (t.id === 'eK') { E.typed = true; if (E.isNew) { refill(); $('#eF').value = tpl(t.value).flow; } }
     else if (t.id === 'eD' && E) { if (E.isNew) refill(); else if (t.value) { readSteps(); var n = P.diff(t.value, E.item.date); E.steps.forEach(function (s) { if (!s.done) s.due = P.add(s.due, n); }); E.item.date = t.value; drawSteps(); } }

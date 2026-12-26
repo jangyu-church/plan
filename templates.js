@@ -63,6 +63,6 @@
   }
   /* 간사가 도울 수 있는 행정 일인지. 담당을 정하지 않아도 할 일의 글만 보고 나눕니다. */
   var ADMIN = /주보|광고|공고|단체방|인쇄|명단|증서|회의록|의사록|신청 받기|현수막|포스터|초청장|예약|물품|교적|기록 정리|알리기|예산안 받기|성찬기/;
-  root.JTpl = { admin: function (t) { return ADMIN.test(t); }, base: T, typeOf: typeOf, pubOk: pubOk, changeOf: changeOf, SVC: SVC };
+  root.JTpl = { admin: function (t) { return ADMIN.test(t); }, base: T, typeOf: typeOf, pubOk: pubOk, changeOf: changeOf, svcIn: svcIn, SVC: SVC };
   if (typeof module !== 'undefined') module.exports = root.JTpl;
 })(typeof window !== 'undefined' ? window : globalThis);
