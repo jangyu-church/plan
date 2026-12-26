@@ -1,3 +1,3 @@
 /* 목회일정 앱 설정 — GAS_URL 에 구글 앱스 스크립트 웹 앱 주소(…/exec)를 넣으면 교회 캘린더와 연결됩니다.
  * 비어 있으면 '연습 모드'로, 이 기기에만 저장됩니다. */
-window.JJC_PLAN = { GAS_URL: '' };
+window.JJC_PLAN = { GAS_URL: 'https://script.google.com/macros/s/AKfycbxRhhMUDG-3drksqCBlFc7meBKkWgLUs-hNYtP5t_zgB01VjYF-sRLOUZOr1COfqL7W/exec' };
