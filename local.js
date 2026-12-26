@@ -11,6 +11,7 @@ window.JLocal = (function () {
       saveItem: function () { d.items = d.items.filter(function (i) { return i.id !== b.item.id; }).concat(b.item); if (b.steps) d.steps = d.steps.filter(function (s) { return s.itemId !== b.item.id; }).concat(b.steps); r.item = b.item; },
       delItem: function () { d.items = d.items.filter(function (i) { return i.id !== b.id; }); d.steps = d.steps.filter(function (s) { return s.itemId !== b.id; }); },
       step: function () { var s = d.steps.find(function (x) { return x.id === b.id; }); s.done = b.done; s.doneAt = b.done ? P.ymd(new Date()) : ''; s.doneBy = b.done ? me : ''; r.step = s; },
+      resteps: function () { d.steps = d.steps.filter(function (x) { return b.ids.indexOf(x.itemId) < 0 || x.done; }).concat(b.steps); return { steps: d.steps }; },
       pub: function () { d.items.forEach(function (i) { if (i.id in b.set) i.pub = b.set[i.id] ? '공개' : ''; }); },
       importWeeks: function () { d.weeks = d.weeks.filter(function (w) { return w.date.slice(0, 4) !== String(b.year); }).concat(b.weeks); },
       importItems: function () { var f = b.items.filter(function (i) { return !d.items.some(function (x) { return x.date === i.date && P.norm(x.title) === P.norm(i.title); }); }), ids = f.map(function (i) { return i.id; }); d.items = d.items.concat(f); d.steps = d.steps.concat(b.steps.filter(function (s) { return ids.indexOf(s.itemId) > -1; })); r = { added: f.length, skipped: b.items.length - f.length, items: f }; },

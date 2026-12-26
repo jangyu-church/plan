@@ -230,7 +230,7 @@
   function itemsOf(weeks) {
     var out = [];
     weeks.forEach(function (w) {
-      var push = function (o) { if (!o.title || out.some(function (x) { return x.date === o.date && norm(x.title) === norm(o.title); })) return; o.type = o.type || Tpl.typeOf(o.title); o.owner = Tpl.base[o.type].owner; o.week = w.date; o.use = o.use !== false; if (o.type === 'camp' && o.dated === false) o.warn = '계획표에 날짜가 없어 주일로 넣었습니다. 날짜를 확인해 주세요'; if (o.type === 'ref') o.fix = ''; o.cal = o.type !== 'ref' && o.type !== 'notice'; out.push(o); };
+      var push = function (o) { if (!o.title || out.some(function (x) { return x.date === o.date && norm(x.title) === norm(o.title); })) return; o.type = o.type || Tpl.typeOf(o.title); o.week = w.date; o.use = o.use !== false; if (o.type === 'camp' && o.dated === false) o.warn = '계획표에 날짜가 없어 주일로 넣었습니다. 날짜를 확인해 주세요'; if (o.type === 'ref') o.fix = ''; o.cal = o.type !== 'ref' && o.type !== 'notice'; out.push(o); };
       var f = w.church.match(FEAST); if (f) push({ date: w.date, end: '', time: '', title: f[1], type: 'feast', warn: '' });
       split(w.main).forEach(function (s) { var o = parseItem(s, w); o.time = ''; push(o); });
       split(w.pm).forEach(function (s) { var o = parseItem(s, w); o.time = o.dated ? '' : '14:00'; push(o); });
