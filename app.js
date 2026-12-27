@@ -125,8 +125,14 @@
     if (!S.me) return; $('#login').hidden = true; $('#app').hidden = false; $('#demo').hidden = !!URL_; $('#add').hidden = V.tab === 'more';
     $('#tabs').innerHTML = '<div>' + TABS.map(function (t) { return '<button type="button" data-tab="' + t[0] + '"' + (V.tab === t[0] ? ' aria-current="page"' : '') + '>' + ico(t[2]) + t[1] + '</button>'; }).join('') + '</div>'; bar();
     $('#sideB').innerHTML = '<svg class="disc" aria-hidden="true"><use href="#logo"/></svg><p class="sb-t">목회일정</p>' + nextBox(nextUp());
-    $('#view').innerHTML = { home: home, cal: cal, plan: plan, more: more }[V.tab]();
+    $('#view').innerHTML = { home: home, cal: cal, plan: plan, more: more }[V.tab](); $('#app').dataset.view = V.tab; pin();
   }
+  /* 세로로 긴 PC 창에서 색 상자를 붙여 둘 자리(그림 높이만큼 위로)를 잼. 창이 낮아 내용 자리가 모자라면 붙이지 않음 */
+  function pin() {
+    var h = $('.hero'), box = h ? h.offsetHeight : 0, r = document.documentElement; if (box) r.style.setProperty('--box', box + 'px');
+    r.classList.toggle('pin', box > 0 && $('#top').offsetHeight + box + 72 <= innerHeight * .66);
+  }
+  window.addEventListener('resize', pin); if (document.fonts && document.fonts.ready) document.fonts.ready.then(pin);
   var admins = function (l) { var z = P.add(today(), 7); return l.filter(function (s) { return JTpl.admin(s.text) && s.due <= z; }); };
   var cards = function (l) { return l.length ? '<div class="card">' + l.map(function (i) { return evRow(i); }).join('') + '</div>' : ''; }, head = function (t) { return '<header class="page-h"><div class="wrap"><h1>' + t + '</h1></div></header><div class="wrap">'; };
   /* 다음 일정: 폰은 첫 화면 머리에, PC는 왼쪽 교회 전경 아래에 */
