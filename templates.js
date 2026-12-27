@@ -79,6 +79,18 @@
   }
   var HUE = { 대림절: 'vio', 사순절: 'vio', 성탄절: 'gold', 주현절: 'grn', 부활절: 'gold', 성령강림절: 'red', 창조절: 'grn' };
   var hueOf = function (i) { return HUE[String(i.title).split(' ')[0]] || 'vio'; };
+  /* 오늘이 어느 절기인지. 목회계획에 넣은 절기 시작 날짜를 먼저 따르고, 그 해 것이 없으면 부활절을 계산해서 잡습니다 */
+  function easter(y) { var a = y % 19, b = y / 100 | 0, c = y % 100, h = (19 * a + b - (b >> 2) - ((b - ((b + 8) / 25 | 0) + 1) / 3 | 0) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * (c >> 2) - h - c % 4) % 7, m = (a + 11 * h + 22 * l) / 451 | 0, n = h + l - 7 * m + 114; return new Date(Date.UTC(y, (n / 31 | 0) - 1, n % 31 + 1)); }
+  function seasonsOf(y) {
+    var iso = function (d) { return d.toISOString().slice(0, 10); }, go = function (d, n) { return new Date(+d + n * 864e5); }, sun = function (d) { return go(d, (7 - d.getUTCDay()) % 7); }, D = function (m, d) { return new Date(Date.UTC(y, m - 1, d)); }, e = easter(y);
+    return [['주현절', sun(D(1, 6))], ['사순절', go(e, -42)], ['부활절', e], ['성령강림절', go(e, 49)], ['창조절', sun(D(9, 1))], ['대림절', sun(D(11, 27))], ['성탄절', D(12, 25)]].map(function (x) { return { date: iso(x[1]), season: x[0] }; });
+  }
+  function seasonNow(day, items) {
+    var y = +day.slice(0, 4), l = [];
+    [y - 1, y, y + 1].forEach(function (n) { var own = (items || []).filter(function (i) { return i.type === 'season' && i.date.slice(0, 4) === String(n) && HUE[i.title.split(' ')[0]]; }).map(function (i) { return { date: i.date, season: i.title.split(' ')[0] }; }); l = l.concat(own.length > 4 ? own : seasonsOf(n)); });
+    l.sort(function (a, b) { return a.date < b.date ? -1 : 1; }); var k = 0; l.forEach(function (x, n) { if (x.date <= day) k = n; });
+    return { season: l[k].season, hue: HUE[l[k].season], next: l[k + 1] };
+  }
   /* 큰 행사: 미리 준비해야 해서 색 블록으로 먼저 보여 주는 것. 일정의 owner 칸에 「중요」「보통」을 적어 두면 그것을 따릅니다 */
   var KIND = { camp: 'camp', outreach: 'camp', care: 'camp', feast: 'feast', advent: 'feast', baptism: 'cere', ceremony: 'cere', revival: 'pray' };
   var SMALL = /시무|성회수요일|종교개혁|성금요일|신년목회기도|기도회.*시작|장애인|트리|광고|준비|꾸러미|지역연합|서약식|결연식|발표$|진급식/;
@@ -86,6 +98,6 @@
     var ty = i.id && i.type || typeOf(i.title), k = /운동회/.test(i.title) ? 'camp' : KIND[ty]; if (i.owner === '보통' || i.act === '쉼') return ''; if (ty === 'season') return hueOf(i);
     return i.owner === '중요' ? k || 'cere' : k && !SMALL.test(i.title) ? k : '';
   }
-  root.JTpl = { big: big, seasonStarts: seasonStarts, admin: function (t) { return ADMIN.test(t); }, base: T, typeOf: typeOf, pubOk: pubOk, changeOf: changeOf, svcIn: svcIn, SVC: SVC };
+  root.JTpl = { big: big, seasonNow: seasonNow, seasonsOf: seasonsOf, seasonStarts: seasonStarts, admin: function (t) { return ADMIN.test(t); }, base: T, typeOf: typeOf, pubOk: pubOk, changeOf: changeOf, svcIn: svcIn, SVC: SVC };
   if (typeof module !== 'undefined') module.exports = root.JTpl;
 })(typeof window !== 'undefined' ? window : globalThis);

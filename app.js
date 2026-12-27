@@ -73,13 +73,13 @@
   /* 쉬는 일정은 이름만 보면 있는 날처럼 보이므로 「쉼」을 붙여 보여 줍니다 */
   var OFF = /쉼(?!표)|쉽니다|쉬는|방학|휴가|안식/, ttl = function (i) { return i.act === '쉼' && !OFF.test(i.title) ? i.title + ' 쉼' : i.title; };
   /* 첫 화면의 「다음 일정」: 목회계획과 교회 캘린더를 함께 보고, 쉬는 날·광고·공휴일은 뺍니다. 같은 날이면 예배와 큰 행사 먼저. 따로 잡힌 것이 없는 주일은 주일예배 */
-  var BIG = ['advent', 'feast', 'season', 'dudream', 'baptism', 'supper', 'ceremony', 'camp', 'revival', 'updream', 'outreach', 'devotion'];
+  var BIG = ['advent', 'feast', 'dudream', 'baptism', 'supper', 'ceremony', 'camp', 'revival', 'updream', 'outreach', 'devotion'];
   function nextUp() {
     var t = today(), n = new Date(), now = n.getHours() * 60 + n.getMinutes(), sun = P.add(t, (7 - P.dt(t).getDay()) % 7);
     var kind = function (i) { return i.id && i.type || JTpl.typeOf(i.title); }, rank = function (i) { var k = BIG.indexOf(kind(i)); return k < 0 ? 99 : k; };
     var past = function (i) { var e = i.endTime || i.time; return openEnd(i) === t && e && +e.slice(0, 2) * 60 + +e.slice(3) + (i.endTime ? 0 : 120) < now; };
     var day = function (i) { return i.date < t ? t : i.date; };
-    var l = S.items.concat(S.ext).filter(function (i) { return openEnd(i) >= t && i.act !== '쉼' && !OFF.test(i.title) && ['ref', 'notice', 'rest'].indexOf(kind(i)) < 0 && !past(i); });
+    var l = S.items.concat(S.ext).filter(function (i) { return openEnd(i) >= t && i.act !== '쉼' && !OFF.test(i.title) && ['ref', 'notice', 'rest', 'season'].indexOf(kind(i)) < 0 && !past(i); });
     [sun, P.add(sun, 7)].forEach(function (d) { var w = { date: d, title: d.slice(5, 7) === '12' && P.add(d, 7).slice(5, 7) === '01' ? '송년주일예배' : '주일예배', type: 'feast', time: '11:00', auto: 1 }; if (!past(w) && !l.some(function (i) { return on(i, d) && rank(i) < 99; })) l.push(w); });
     return l.sort(function (a, b) { return day(a) < day(b) ? -1 : day(a) > day(b) ? 1 : (a.auto ? 0 : rank(a)) - (b.auto ? 0 : rank(b)) || ((a.time || '') < (b.time || '') ? -1 : 1); })[0];
   }
@@ -120,6 +120,8 @@
   /* ---------- 화면 ---------- */
   var TABS = [['home', '홈', 'house'], ['cal', '달력', 'cal'], ['plan', '목회계획', 'plan'], ['more', '더보기', 'more']];
   function draw() {
+    if (URL_ && S.me && !ls.get('szn')) { ls.set('szn', '1'); ls.set('look_color', 'season'); }   // 처음 한 번 「절기 따라」로. 화면 설정에서 언제든 바꿀 수 있음
+    if (look('color') === 'season') paint();
     if (!S.me) return; $('#login').hidden = true; $('#app').hidden = false; $('#demo').hidden = !!URL_; $('#add').hidden = V.tab === 'more';
     $('#tabs').innerHTML = '<div>' + TABS.map(function (t) { return '<button type="button" data-tab="' + t[0] + '"' + (V.tab === t[0] ? ' aria-current="page"' : '') + '>' + ico(t[2]) + t[1] + '</button>'; }).join('') + '</div>'; bar();
     $('#view').innerHTML = { home: home, cal: cal, plan: plan, more: more }[V.tab]();
@@ -186,14 +188,16 @@
   }
 
   /* ---------- 화면 설정 (교인앱과 같은 색 5가지 · 밝기 · 글자 크기). 이 앱에만 저장하고, 고르기 전에는 교인앱 것을 따라갑니다 ---------- */
-  var LOOK = { theme: ['auto', 'light', 'dark'], color: ['plum', 'lamp', 'sky', 'forest', 'sunset'], size: ['m', 'l', 'xl'] };
+  var LOOK = { theme: ['auto', 'light', 'dark'], color: ['plum', 'lamp', 'sky', 'forest', 'sunset', 'season'], size: ['m', 'l', 'xl'] };
   function look(k) { var v = ls.get('look_' + k); if (!v) try { v = localStorage.getItem('jjc_' + k); } catch (e) {} return LOOK[k].indexOf(v) > -1 ? v : LOOK[k][0]; }
-  function paint() { var d = document.documentElement; Object.keys(LOOK).forEach(function (k) { var v = look(k); if (v === LOOK[k][0]) d.removeAttribute('data-' + k); else d.setAttribute('data-' + k, v); }); $('meta[name=theme-color]').content = getComputedStyle(d).getPropertyValue('--hero').trim() || '#6A0A60'; }
+  /* 「절기 따라」: 오늘 절기의 색(보라·금·빨강·초록). 다음에 열 때 바로 그리도록 색 이름을 남겨 둡니다 */
+  var HN = { vio: '보라', gold: '금색', red: '빨강', grn: '초록' }, now = function () { return JTpl.seasonNow(today(), S.items); };
+  function paint() { var d = document.documentElement; Object.keys(LOOK).forEach(function (k) { var v = look(k); if (v === 'season') { v = 's-' + now().hue; if (ls.get('tone') !== v) ls.set('tone', v); } if (v === LOOK[k][0]) d.removeAttribute('data-' + k); else d.setAttribute('data-' + k, v); }); $('meta[name=theme-color]').content = getComputedStyle(d).getPropertyValue('--hero').trim() || '#6A0A60'; }
   function bar() { $('#top').classList.toggle('solid', V.tab !== 'home' || scrollY > 8); }
   function lookForm() {
-    var b = function (k, v, h) { return '<button type="button" data-look="' + k + '" data-v="' + v + '" aria-pressed="' + (look(k) === v) + '">' + h + '</button>'; }, c = function (v, n, g) { return b('color', v, '<i style="background:' + g + '"></i>' + n); };
+    var n = now(), b = function (k, v, h) { return '<button type="button" data-look="' + k + '" data-v="' + v + '" aria-pressed="' + (look(k) === v) + '">' + h + '</button>'; }, c = function (v, n, g) { return b('color', v, '<i style="background:' + g + '"></i>' + n); };
     sheet('화면 설정', '<h3 class="sub-h" style="margin-top:.25rem">글자 크기</h3><div class="sg sizes">' + b('size', 'm', '보통') + b('size', 'l', '크게') + b('size', 'xl', '아주 크게') + '</div><h3 class="sub-h">화면 밝기</h3><div class="sg">' + b('theme', 'auto', ico('auto') + '기기 따라') + b('theme', 'light', ico('sun') + '밝게') + b('theme', 'dark', ico('moon') + '어둡게') +
-      '</div><h3 class="sub-h">색</h3><div class="swatches">' + c('plum', '교회색', '#6A0A60') + c('lamp', '등불', 'linear-gradient(135deg,#3B8DE0 0 58%,#FFD166 58%)') + c('sky', '하늘', '#0A5C97') + c('forest', '숲', '#17563D') + c('sunset', '노을', '#A23B27') + '</div>');
+      '</div><h3 class="sub-h">색</h3><button type="button" class="szn" data-look="color" data-v="season" aria-pressed="' + (look('color') === 'season') + '"><i></i><span><b>절기 따라</b><small>지금은 ' + n.season + ' ' + HN[n.hue] + '<br>' + long(n.next.date) + '부터 ' + n.next.season + '</small></span></button><div class="swatches">' + c('plum', '교회색', '#6A0A60') + c('lamp', '등불', 'linear-gradient(135deg,#3B8DE0 0 58%,#FFD166 58%)') + c('sky', '하늘', '#0A5C97') + c('forest', '숲', '#17563D') + c('sunset', '노을', '#A23B27') + '</div>');
   }
   window.addEventListener('scroll', bar, { passive: true });
   if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint);

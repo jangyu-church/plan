@@ -1,6 +1,6 @@
 // 목회일정 — 화면 파일만 저장해 두고(늘 새것 먼저), 일정 자료는 저장하지 않습니다.
-const CACHE = 'jjc-plan-v11';
-const SHELL = ['./', 'app.css?v=9', 'config.js?v=2', 'templates.js?v=8', 'planfile.js?v=3', 'local.js?v=4', 'app.js?v=8', 'manifest.webmanifest', 'icons/icon-192.png', 'install.js?v=1'];
+const CACHE = 'jjc-plan-v12';
+const SHELL = ['./', 'app.css?v=10', 'config.js?v=2', 'templates.js?v=9', 'planfile.js?v=3', 'local.js?v=4', 'app.js?v=9', 'manifest.webmanifest', 'icons/icon-192.png', 'install.js?v=1'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('jjc-plan') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
