@@ -89,7 +89,16 @@
     var y = +day.slice(0, 4), l = [];
     [y - 1, y, y + 1].forEach(function (n) { var own = (items || []).filter(function (i) { return i.type === 'season' && i.date.slice(0, 4) === String(n) && HUE[i.title.split(' ')[0]]; }).map(function (i) { return { date: i.date, season: i.title.split(' ')[0] }; }); l = l.concat(own.length > 4 ? own : seasonsOf(n)); });
     l.sort(function (a, b) { return a.date < b.date ? -1 : 1; }); var k = 0; l.forEach(function (x, n) { if (x.date <= day) k = n; });
-    return { season: l[k].season, hue: HUE[l[k].season], next: l[k + 1] };
+    return { season: l[k].season, start: l[k].date, hue: HUE[l[k].season], next: l[k + 1] };
+  }
+  /* 교회력으로 부르는 이름: 주일이면 「성탄절 첫째주일」, 평일이면 「성탄절 첫째주간」 (교적앱 · 교인앱과 같은 규칙) */
+  function weekName(t, items) {
+    var day = 864e5, at = function (x) { return Date.parse(x + 'T00:00:00Z'); }, now = at(t), dow = new Date(now).getUTCDay(), s = seasonNow(t, items), start = at(s.start), first = start + (7 - new Date(start).getUTCDay()) % 7 * day, sun = now - dow * day;
+    if (sun < first) return s.season;
+    var n = Math.round((sun - first) / (7 * day));
+    if (!n && !dow && s.season === '부활절') return '부활주일';
+    if (!n && !dow && s.season === '성령강림절') return '성령강림주일';
+    return s.season + ' ' + (['첫', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'][n] || n + 1 + '번') + '째' + (dow ? '주간' : '주일');
   }
   /* 큰 행사: 미리 준비해야 해서 색 블록으로 먼저 보여 주는 것. 일정의 owner 칸에 「중요」「보통」을 적어 두면 그것을 따릅니다 */
   var KIND = { camp: 'camp', outreach: 'camp', care: 'camp', feast: 'feast', advent: 'feast', baptism: 'cere', ceremony: 'cere', revival: 'pray' };
@@ -98,6 +107,6 @@
     var ty = i.id && i.type || typeOf(i.title), k = /운동회/.test(i.title) ? 'camp' : KIND[ty]; if (i.owner === '보통' || i.act === '쉼') return ''; if (ty === 'season') return hueOf(i);
     return i.owner === '중요' ? k || 'cere' : k && !SMALL.test(i.title) ? k : '';
   }
-  root.JTpl = { big: big, seasonNow: seasonNow, seasonsOf: seasonsOf, seasonStarts: seasonStarts, admin: function (t) { return ADMIN.test(t); }, base: T, typeOf: typeOf, pubOk: pubOk, changeOf: changeOf, svcIn: svcIn, SVC: SVC };
+  root.JTpl = { big: big, seasonNow: seasonNow, weekName: weekName, seasonsOf: seasonsOf, seasonStarts: seasonStarts, admin: function (t) { return ADMIN.test(t); }, base: T, typeOf: typeOf, pubOk: pubOk, changeOf: changeOf, svcIn: svcIn, SVC: SVC };
   if (typeof module !== 'undefined') module.exports = root.JTpl;
 })(typeof window !== 'undefined' ? window : globalThis);
