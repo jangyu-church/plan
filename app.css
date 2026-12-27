@@ -195,10 +195,10 @@ summary{cursor:pointer;color:var(--muted);font-size:.9375rem;padding:.625rem 0;m
 @media (min-width:56rem){.disc{right:-3rem}.hello{max-width:none}}
 :root[data-size=xl] .se{grid-template-columns:1fr 2.75rem}:root[data-size=xl] .se input:first-child{grid-column:1/-1}
 
-/* 첫 화면: 날짜별 행사 + 큰 행사 색 블록 (절기 노랑 · 예식 분홍 · 수련회·나눔 초록 · 기도회 파랑) */
-.k-feast{--kp:#FFF0C2;--ks:#AD5200}.k-cere{--kp:#FFE1EC;--ks:#B5184F}.k-camp{--kp:#D3F3E1;--ks:#0B7043}.k-pray{--kp:#DCEBFF;--ks:#1558A6}
-:root[data-theme=dark] .k-feast{--kp:#40340F;--ks:#B8600F}:root[data-theme=dark] .k-cere{--kp:#45202F;--ks:#C2326A}:root[data-theme=dark] .k-camp{--kp:#163A29;--ks:#1B8455}:root[data-theme=dark] .k-pray{--kp:#1A3150;--ks:#2F72C4}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .k-feast{--kp:#40340F;--ks:#B8600F}:root:not([data-theme=light]) .k-cere{--kp:#45202F;--ks:#C2326A}:root:not([data-theme=light]) .k-camp{--kp:#163A29;--ks:#1B8455}:root:not([data-theme=light]) .k-pray{--kp:#1A3150;--ks:#2F72C4}}
+/* 첫 화면: 날짜별 행사 + 큰 행사 색 블록 (절기 노랑 · 예식 분홍 · 수련회·나눔 갈색 · 기도회 파랑) */
+.k-feast{--kp:#FFF0C2;--ks:#AD5200}.k-cere{--kp:#FFE1EC;--ks:#B5184F}.k-camp{--kp:#EBDCCF;--ks:#6B4630}.k-pray{--kp:#DCEBFF;--ks:#1558A6}
+:root[data-theme=dark] .k-feast{--kp:#40340F;--ks:#B8600F}:root[data-theme=dark] .k-cere{--kp:#45202F;--ks:#C2326A}:root[data-theme=dark] .k-camp{--kp:#382A20;--ks:#8A6248}:root[data-theme=dark] .k-pray{--kp:#1A3150;--ks:#2F72C4}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .k-feast{--kp:#40340F;--ks:#B8600F}:root:not([data-theme=light]) .k-cere{--kp:#45202F;--ks:#C2326A}:root:not([data-theme=light]) .k-camp{--kp:#382A20;--ks:#8A6248}:root:not([data-theme=light]) .k-pray{--kp:#1A3150;--ks:#2F72C4}}
 .hm{display:flex;flex-direction:column}.hm>div{display:contents}.o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}
 @media (min-width:52rem){.hm{display:grid;grid-template-columns:1fr 1fr;gap:0 2.5rem}.hm>div{display:block}}
 .dy+.dy{margin-top:1.25rem}.dy h3{font-size:1.0625rem;font-weight:800;margin-bottom:.5rem}.dy h3 small{font-size:.9375rem;font-weight:700;color:var(--brand);margin-left:.25rem}
