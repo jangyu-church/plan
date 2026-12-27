@@ -9,6 +9,7 @@
     assembly: { name: '공동의회·예결산', kw: ['공동의회', '예결산', '예·결산', '예산'], steps: [[21, '부서별 결산·예산안 받기'], [14, '예결산 살펴보고 당회와 의논'], [7, '공동의회 공고 (주보·광고)'], [2, '회의 자료 인쇄'], [-7, '의사록 정리·보관']], flow: '개회 기도\n회원 점명·개회 선언\n결산 보고\n예산안 심의\n기타 안건\n폐회 기도' },
     groups:   { name: '신도회별 모임', kw: ['신도회별'], steps: [[6, '주보·단체방 광고, 장소 안내']], flow: '찬양·기도\n말씀 나눔\n활동 보고\n안건·광고\n마침 기도' },
     devotion: { name: '헌신예배', kw: ['헌신예배', '연합예배', '찬양제'], steps: [[21, '맡은 기관에 기도·특송·헌금 순서 부탁'], [7, '순서 확정'], [6, '주보에 순서 싣기']], flow: '찬양\n기도 (기관 대표)\n성경 봉독\n특별 찬양 (기관)\n말씀\n헌신의 기도\n봉헌\n축도' },
+    season:   { name: '절기 시작 (강단 교체)', kw: [], steps: [[21, '절기 현수막 문구·디자인 정하고 주문'], [14, '강단 배너·스톨 꺼내어 상태 확인'], [1, '현수막 교체'], [1, '강단 배너 교체'], [1, '스톨 교체']], flow: '' },
     feast:    { name: '절기·특별주일', kw: ['부활', '종려', '성령강림주일', '맥추감사', '추수감사', '대림절', '어버이주일', '가정주일', '종교개혁', '신년계약', '새해주일', '장애인주일', '성회수요일', '성금요일'], steps: [[14, '예배 순서·특송 정하기'], [10, '강단 장식·현수막 준비'], [6, '주보·광고 반영'], [1, '마지막 점검']], flow: '예배로 부름\n찬양\n기도\n특별 찬양\n말씀\n결단과 봉헌\n축도' },
     baptclass:{ name: '세례교육', kw: ['세례교육', '세례문답'], steps: [[5, '교육 내용 준비'], [2, '교재 인쇄, 참석 확인 연락']], flow: '환영과 기도\n지난 시간 돌아보기\n오늘의 배움\n질문과 나눔\n다음 시간 안내\n마침 기도' },
     baptism:  { name: '세례식', kw: ['세례식'], steps: [[14, '세례 받을 분 확정'], [10, '세례 증서·예식 물품 준비'], [6, '주보에 명단 싣기'], [1, '예식 리허설'], [-7, '교적 정리']], flow: '세례자 소개\n서약\n기도\n세례\n선포\n축하와 환영' },
@@ -34,6 +35,7 @@
   function typeOf(t) {
     t = String(t || '');
     if (/(광고|모집|앙케[이]?트|조사|취합)\s*$/.test(t)) return 'notice';
+    if (/^(대림절|성탄절|주현절|사순절|부활절|성령강림절|창조절) 시작/.test(t)) return 'season';
     if (/업드림/.test(t)) return 'updream';
     if (/^더드림/.test(t)) return 'dudream';
     if (/강습회/.test(t)) return 'study';
@@ -63,13 +65,27 @@
   }
   /* 간사가 도울 수 있는 행정 일인지. 담당을 정하지 않아도 할 일의 글만 보고 나눕니다. */
   var ADMIN = /주보|광고|공고|단체방|인쇄|명단|증서|회의록|의사록|신청 받기|현수막|포스터|초청장|예약|물품|교적|기록 정리|알리기|예산안 받기|성찬기/;
+  /* 교회력 칸을 보고 절기가 바뀌는 주일을 찾음. 종려주일은 사순절에, 「성령강림후」는 성령강림절에 넣습니다 */
+  var SEASON = [['대림절', /^대림|^대강/], ['성탄절', /^성탄/], ['주현절', /^주현/], ['사순절', /^사순|^종려|^고난/], ['부활절', /^부활/], ['성령강림절', /^성령강림|^오순/], ['창조절', /^창조/]];
+  function seasonOf(church) { var c = String(church || '').trim(), s = SEASON.find(function (x) { return x[1].test(c); }); return s ? s[0] : ''; }
+  function seasonStarts(weeks) {
+    var last = '', out = [];
+    weeks.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (w) {
+      var s = seasonOf(w.church); if (!s) return;
+      if (last ? s !== last : /첫째|^부활주일|^성령강림주일/.test(w.church.trim().replace(/^성령강림\s*후/, ''))) out.push({ date: s === '성탄절' && w.date.slice(5) > '12-25' ? w.date.slice(0, 5) + '12-25' : w.date, season: s });
+      last = s;
+    });
+    return out;
+  }
+  var HUE = { 대림절: 'vio', 사순절: 'vio', 성탄절: 'gold', 주현절: 'gold', 부활절: 'gold', 성령강림절: 'red', 창조절: 'grn' };
+  var hueOf = function (i) { return HUE[String(i.title).split(' ')[0]] || 'vio'; };
   /* 큰 행사: 미리 준비해야 해서 색 블록으로 먼저 보여 주는 것. 일정의 owner 칸에 「중요」「보통」을 적어 두면 그것을 따릅니다 */
   var KIND = { camp: 'camp', outreach: 'camp', care: 'camp', feast: 'feast', advent: 'feast', baptism: 'cere', ceremony: 'cere', revival: 'pray' };
   var SMALL = /시무|성회수요일|종교개혁|성금요일|신년목회기도|기도회.*시작|장애인|트리|광고|준비|꾸러미|지역연합|서약식|결연식|발표$|진급식/;
   function big(i) {
-    var ty = i.id && i.type || typeOf(i.title), k = /운동회/.test(i.title) ? 'camp' : KIND[ty]; if (i.owner === '보통' || i.act === '쉼') return '';
+    var ty = i.id && i.type || typeOf(i.title), k = /운동회/.test(i.title) ? 'camp' : KIND[ty]; if (i.owner === '보통' || i.act === '쉼') return ''; if (ty === 'season') return hueOf(i);
     return i.owner === '중요' ? k || 'cere' : k && !SMALL.test(i.title) ? k : '';
   }
-  root.JTpl = { big: big, admin: function (t) { return ADMIN.test(t); }, base: T, typeOf: typeOf, pubOk: pubOk, changeOf: changeOf, svcIn: svcIn, SVC: SVC };
+  root.JTpl = { big: big, seasonStarts: seasonStarts, admin: function (t) { return ADMIN.test(t); }, base: T, typeOf: typeOf, pubOk: pubOk, changeOf: changeOf, svcIn: svcIn, SVC: SVC };
   if (typeof module !== 'undefined') module.exports = root.JTpl;
 })(typeof window !== 'undefined' ? window : globalThis);

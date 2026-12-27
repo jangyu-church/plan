@@ -73,7 +73,7 @@
   /* 쉬는 일정은 이름만 보면 있는 날처럼 보이므로 「쉼」을 붙여 보여 줍니다 */
   var OFF = /쉼(?!표)|쉽니다|쉬는|방학|휴가|안식/, ttl = function (i) { return i.act === '쉼' && !OFF.test(i.title) ? i.title + ' 쉼' : i.title; };
   /* 첫 화면의 「다음 일정」: 목회계획과 교회 캘린더를 함께 보고, 쉬는 날·광고·공휴일은 뺍니다. 같은 날이면 예배와 큰 행사 먼저. 따로 잡힌 것이 없는 주일은 주일예배 */
-  var BIG = ['advent', 'feast', 'dudream', 'baptism', 'supper', 'ceremony', 'camp', 'revival', 'updream', 'outreach', 'devotion'];
+  var BIG = ['advent', 'feast', 'season', 'dudream', 'baptism', 'supper', 'ceremony', 'camp', 'revival', 'updream', 'outreach', 'devotion'];
   function nextUp() {
     var t = today(), n = new Date(), now = n.getHours() * 60 + n.getMinutes(), sun = P.add(t, (7 - P.dt(t).getDay()) % 7);
     var kind = function (i) { return i.id && i.type || JTpl.typeOf(i.title); }, rank = function (i) { var k = BIG.indexOf(kind(i)); return k < 0 ? 99 : k; };
@@ -93,7 +93,7 @@
     return '<button type="button" class="ln' + (k ? ' k k-' + k : '') + (off ? ' off' : '') + '" ' + key(i) + '><span><b>' + esc(ttl(i)) + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + (p.all && !off ? '<em' + (p.done === p.all ? ' class="ok"' : '') + '>' + prepText(p) + '</em>' : '') + ico('r') + '</button>';
   }
   function days(l) {
-    var t = today(), g = {}, sc = function (i) { return i.act === '쉼' || i.type === 'rest' ? 200 : i.type === 'notice' ? 190 : JTpl.big(i) ? 0 : 1; };
+    var t = today(), g = {}, sc = function (i) { return i.act === '쉼' || i.type === 'rest' ? 200 : i.type === 'notice' ? 190 : i.type === 'season' ? -1 : JTpl.big(i) ? 0 : 1; };
     l.forEach(function (i) { var d = i.date < t ? t : i.date; (g[d] = g[d] || []).push(i); });
     return Object.keys(g).sort().map(function (d) { return '<div class="dy"><h3>' + long(d) + ' <small>' + (d === t ? '오늘' : dd(d)) + '</small></h3>' + g[d].sort(function (a, b) { return sc(a) - sc(b) || ((a.time || '') < (b.time || '') ? -1 : (a.time || '') > (b.time || '') ? 1 : 0); }).map(line).join('') + '</div>'; }).join('');
   }
@@ -153,7 +153,7 @@
     if (V.day.slice(0, 7) !== V.month) V.day = '';
     for (var k = 0; k < 42; k++) {
       var d = P.add(st, k); if (k === 35 && d.slice(0, 7) !== V.month) break;
-      var l = all.filter(function (i) { return on(i, d); }).sort(byDate);
+      var l = all.filter(function (i) { return on(i, d); }).sort(byDate); l = l.filter(function (i) { return i.type === 'season'; }).concat(l.filter(function (i) { return i.type !== 'season' && JTpl.big(i); }), l.filter(function (i) { return i.type !== 'season' && !JTpl.big(i); }));
       h += '<button type="button" data-day="' + d + '" aria-pressed="' + (V.day === d) + '" aria-label="' + long(d) + ' 일정 ' + l.length + '개" class="' + (d.slice(0, 7) !== V.month ? 'out ' : '') + (k % 7 ? '' : 's ') + (d === t ? 'today' : '') + '"><b>' + (+d.slice(8)) + '</b>' + l.slice(0, 3).map(function (i) { var k = JTpl.big(i); return '<i' + (k ? ' class="k-' + k + '"' : i.id ? '' : ' class="x"') + '>' + esc(ttl(i)) + '</i>'; }).join('') + (l.length > 3 ? '<span class="n">+' + (l.length - 3) + '</span>' : '') + '</button>';
     }
     var list = all.filter(function (i) { return V.day ? on(i, V.day) : i.date.slice(0, 7) === V.month; }).sort(byDate);
@@ -167,7 +167,7 @@
     S.weeks.filter(function (w) { return w.date.slice(0, 4) === y; }).sort(byDate).forEach(function (w) {
       var m = +w.date.slice(5, 7), end = P.add(w.date, 6), its = S.items.filter(function (i) { return i.date >= w.date && i.date <= end; }).sort(byDate), cur = t >= w.date && t <= end;
       if (m !== mon) { mon = m; out += '<h2 class="mon" id="m' + m + '">' + m + '월</h2>'; }
-      out += '<section class="wk' + (cur ? ' cur' : '') + '"><h3>' + md(w.date) + ' 주일 <small>' + esc(w.church) + '</small></h3>' + its.map(function (i) { return evRow(i, { week: 1 }); }).join('') +
+      var se = its.find(function (i) { return i.type === 'season' && JTpl.big(i); }); out += '<section class="wk' + (cur ? ' cur' : '') + (se ? ' ss k-' + JTpl.big(se) : '') + '"><h3>' + md(w.date) + ' 주일 <small>' + esc(w.church) + '</small></h3>' + its.map(function (i) { return evRow(i, { week: 1 }); }).join('') +
         '<details><summary>계획표 원문 보기</summary><div class="raw">' + [['주요행사(사업)', w.main], ['주일오후예배', w.pm], ['해당기관 및 비고', w.org]].filter(function (x) { return x[1]; }).map(function (x) { return '<b>' + x[0] + '</b>' + esc(x[1]); }).join('') + '</div></details></section>';
     });
     return out;

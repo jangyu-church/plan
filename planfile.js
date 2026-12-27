@@ -236,7 +236,9 @@
       split(w.pm).forEach(function (s) { var o = parseItem(s, w); o.time = o.dated ? '' : '14:00'; push(o); });
       split(w.org).forEach(function (s) { if (!/(모집|광고|준비|시작|모임|정기회|대회|나들이|강습회|안내|조사|취합)/.test(s)) return; var o = parseItem(s.replace(/[‘’“”"]/g, ''), w); o.time = ''; o.use = false; o.memo = '계획표의 비고 칸에서 가져옴'; push(o); });
     });
-    return out;
+    /* 절기가 시작되는 주일: 현수막·배너·스톨을 바꾸는 준비 일정을 따로 만듦 */
+    Tpl.seasonStarts(weeks).forEach(function (s) { out.push({ date: s.date, end: '', time: '', title: s.season + ' 시작 · 강단 교체', type: 'season', week: s.date, use: true, cal: false, warn: '', memo: '' }); });
+    return out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   }
   function norm(t) { return String(t).replace(/[^가-힣A-Za-z0-9]/g, '').toLowerCase(); }
 
