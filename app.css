@@ -216,7 +216,7 @@ summary{cursor:pointer;color:var(--muted);font-size:.9375rem;padding:.625rem 0;m
 #pg.k{background:var(--kp);border-radius:var(--r);padding:.875rem 1rem;margin:.25rem 0 .75rem}#pg b{display:block;font-size:1.1875rem;font-weight:800}#pg small{display:block;font-size:1rem}
 .dot{display:inline-block;width:.625rem;height:.625rem;border-radius:50%;background:var(--ks);margin-right:.375rem}.grid i[class^=k-]{background:var(--ks);color:var(--kt,#fff)}
 .todo.done .due{visibility:hidden}
-/* 절기 시작: 대림·사순 보라, 성탄·주현·부활 금색, 성령강림 빨강, 창조 초록 */
+/* 절기 시작: 대림·사순 보라, 성탄·부활 금색, 성령강림 빨강, 주현·창조 초록 */
 .k-vio{--kp:#EDE2FF;--ks:#5F2EA0}.k-gold{--kp:#FFF6D2;--ks:#FFD24D;--kt:#2E2300}.k-red{--kp:#FFE0DC;--ks:#C0261C}.k-grn{--kp:#DDF5DC;--ks:#2B7A2B}
 :root[data-theme=dark] .k-vio{--kp:#30204A;--ks:#7F4DC4}:root[data-theme=dark] .k-gold{--kp:#3D3413;--ks:#E8BC3A}:root[data-theme=dark] .k-red{--kp:#46201C;--ks:#CF3B30}:root[data-theme=dark] .k-grn{--kp:#1B3A1C;--ks:#35863A}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .k-vio{--kp:#30204A;--ks:#7F4DC4}:root:not([data-theme=light]) .k-gold{--kp:#3D3413;--ks:#E8BC3A}:root:not([data-theme=light]) .k-red{--kp:#46201C;--ks:#CF3B30}:root:not([data-theme=light]) .k-grn{--kp:#1B3A1C;--ks:#35863A}}

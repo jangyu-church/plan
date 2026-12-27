@@ -77,7 +77,7 @@
     });
     return out;
   }
-  var HUE = { 대림절: 'vio', 사순절: 'vio', 성탄절: 'gold', 주현절: 'gold', 부활절: 'gold', 성령강림절: 'red', 창조절: 'grn' };
+  var HUE = { 대림절: 'vio', 사순절: 'vio', 성탄절: 'gold', 주현절: 'grn', 부활절: 'gold', 성령강림절: 'red', 창조절: 'grn' };
   var hueOf = function (i) { return HUE[String(i.title).split(' ')[0]] || 'vio'; };
   /* 큰 행사: 미리 준비해야 해서 색 블록으로 먼저 보여 주는 것. 일정의 owner 칸에 「중요」「보통」을 적어 두면 그것을 따릅니다 */
   var KIND = { camp: 'camp', outreach: 'camp', care: 'camp', feast: 'feast', advent: 'feast', baptism: 'cere', ceremony: 'cere', revival: 'pray' };
