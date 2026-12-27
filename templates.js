@@ -63,6 +63,13 @@
   }
   /* 간사가 도울 수 있는 행정 일인지. 담당을 정하지 않아도 할 일의 글만 보고 나눕니다. */
   var ADMIN = /주보|광고|공고|단체방|인쇄|명단|증서|회의록|의사록|신청 받기|현수막|포스터|초청장|예약|물품|교적|기록 정리|알리기|예산안 받기|성찬기/;
-  root.JTpl = { admin: function (t) { return ADMIN.test(t); }, base: T, typeOf: typeOf, pubOk: pubOk, changeOf: changeOf, svcIn: svcIn, SVC: SVC };
+  /* 큰 행사: 미리 준비해야 해서 색 블록으로 먼저 보여 주는 것. 일정의 owner 칸에 「중요」「보통」을 적어 두면 그것을 따릅니다 */
+  var KIND = { camp: 'camp', outreach: 'camp', care: 'camp', feast: 'feast', advent: 'feast', baptism: 'cere', ceremony: 'cere', revival: 'pray' };
+  var SMALL = /시무|성회수요일|종교개혁|성금요일|신년목회기도|기도회.*시작|장애인|트리|광고|준비|꾸러미|지역연합|서약식|결연식|발표$|진급식/;
+  function big(i) {
+    var ty = i.id && i.type || typeOf(i.title), k = /운동회/.test(i.title) ? 'camp' : KIND[ty]; if (i.owner === '보통' || i.act === '쉼') return '';
+    return i.owner === '중요' ? k || 'cere' : k && !SMALL.test(i.title) ? k : '';
+  }
+  root.JTpl = { big: big, admin: function (t) { return ADMIN.test(t); }, base: T, typeOf: typeOf, pubOk: pubOk, changeOf: changeOf, svcIn: svcIn, SVC: SVC };
   if (typeof module !== 'undefined') module.exports = root.JTpl;
 })(typeof window !== 'undefined' ? window : globalThis);

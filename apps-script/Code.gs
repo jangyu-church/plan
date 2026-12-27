@@ -13,7 +13,7 @@ var COLS = {
   '설정': ['key', 'value', 'desc']
 };
 var HEAD = {
-  id: '아이디', date: '날짜', end: '마지막 날', time: '시작', endTime: '끝', title: '일정', type: '종류', owner: '담당', place: '장소', memo: '메모', flow: '진행 순서', src: '출처', batch: '불러온 묶음', cal: '캘린더', calId: '캘린더 아이디', check: '확인할 점', updated: '고친 때', by: '고친 사람', pub: '교인앱 일정', chg: '교인앱 예배 안내', act: '쉼·변경', svc: '해당 예배', until: '쉬는 마지막 날', note: '교인 안내 글',
+  id: '아이디', date: '날짜', end: '마지막 날', time: '시작', endTime: '끝', title: '일정', type: '종류', owner: '중요 표시', place: '장소', memo: '메모', flow: '진행 순서', src: '출처', batch: '불러온 묶음', cal: '캘린더', calId: '캘린더 아이디', check: '확인할 점', updated: '고친 때', by: '고친 사람', pub: '교인앱 일정', chg: '교인앱 예배 안내', act: '쉼·변경', svc: '해당 예배', until: '쉬는 마지막 날', note: '교인 안내 글',
   itemId: '일정 아이디', text: '할 일', due: '마감일', done: '완료', doneAt: '완료한 때', doneBy: '완료한 사람', church: '교회력', main: '주요행사(사업)', pm: '주일오후예배', org: '해당기관 및 비고', json: '내용', key: '항목', value: '값', desc: '설명'
 };
 var ME = '담임목사', K_MAIL = '알림 메일 — 담임목사', VER = 5;   // 지금은 담임목사 혼자 씁니다
